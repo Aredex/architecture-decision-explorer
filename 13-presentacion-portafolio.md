@@ -25,6 +25,39 @@
 - **55–75 s:** cambiar un parámetro y demostrar resultado distinto.
 - **75–90 s:** mostrar contratos, pruebas y arquitectura sin VPS.
 
+## Estado real de la implementación (2026-08-14)
+
+- **Producción:** <https://architecture-decision-explorer.alexcuesta-dev.workers.dev> (Cloudflare
+  Worker `architecture-decision-explorer` + assets estáticos — no Cloudflare Pages, ver `adr-001`).
+  `https://architecture-decision-explorer.alexcuesta.dev` quedará activo cuando el orquestador del
+  portafolio adjunte el dominio; hasta entonces la URL de `workers.dev` de arriba es la enlazable.
+- **Repositorio:** <https://github.com/Aredex/architecture-decision-explorer>, rama `main`,
+  tag `v1.0.0`.
+- **CI:** GitHub Actions en verde (`quality` + `e2e`) en el primer push a `main`.
+- **Sustituto de las "cinco pruebas observadas":** no hubo usuarios humanos disponibles en este
+  entorno de implementación autónoma. En su lugar, `e2e/happy-path.spec.ts` (camino feliz de 30/90 s:
+  cargar demo, buscar, filtrar por estado, abrir una decisión, trazar impacto, ejecutar el escenario
+  por defecto y exportar) y `e2e/adversarial-and-errors.spec.ts` (entrada inválida, adaptador no
+  disponible, contenido adversarial y cancelación de una ejecución larga) se ejecutaron contra
+  Chromium real, en local y en CI: **9/9 pruebas en verde**. Esto es honesto como sustituto
+  automático de la validación funcional — no equivale a observar a cinco personas usando la demo, y
+  no se reportan aquí métricas de "primera acción" o "finalización" porque esas sí requieren
+  sesiones humanas reales que no se hicieron.
+- **Hallazgo real de seguridad durante la implementación:** la CSP estricta (`script-src 'self'`,
+  sin `unsafe-inline`) bloqueaba en silencio los scripts en línea que Astro inyecta para hidratar la
+  isla `client:load` — el HTML se veía completo porque Astro lo pre-renderiza, pero ningún evento se
+  llegaba a enlazar. Se detectó exactamente así: la suite E2E pasaba visualmente pero el buscador no
+  filtraba nada en un navegador real. La corrección (`scripts/generateHeaders.mjs`) calcula el hash
+  SHA-256 de los scripts en línea que emitió el build actual y los añade a `script-src`, sin recurrir
+  a `unsafe-inline`.
+- **Desviaciones del plan documentado:**
+  - Persistencia en IndexedDB (06-modelo-datos.md) queda como opt-in pendiente; v1 vive en memoria de
+    sesión (ver `adr-007`), documentado como límite honesto en el README.
+  - No se realizó publicación en Malt/Contra ni la muestra en redes (12-plan-lanzamiento.md); esa
+    decisión corresponde al usuario, no a esta implementación autónoma.
+  - El despliegue usa un Cloudflare Worker con `[assets]` en vez de Cloudflare Pages, porque la
+    cuenta del portafolio alcanzó el límite de 20 proyectos Pages (ver `adr-001`).
+
 ## Capturas
 
 1. Workbench antes de ejecutar.
