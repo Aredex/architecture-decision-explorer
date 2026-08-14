@@ -1,0 +1,128 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { Workbench } from "../components/Workbench";
+import { adaptAdrEntry, adaptRegistryEntry } from "../domain/adaptAdrEntry";
+import "../styles/workbench.css";
+
+const adrEntries = await getCollection("adrs");
+const requirementEntries = await getCollection("requirements");
+const riskEntries = await getCollection("risks");
+
+const decisions = adrEntries
+  .map(adaptAdrEntry)
+  .sort((a, b) => a.id.localeCompare(b.id));
+const requirements = requirementEntries.map(adaptRegistryEntry);
+const risks = riskEntries.map(adaptRegistryEntry);
+
+const requestedId = Astro.url.searchParams.get("adr");
+const initialSelectedId =
+  requestedId && decisions.some((d) => d.id === requestedId)
+    ? requestedId
+    : null;
+---
+
+<BaseLayout
+  title="Architecture Decision Explorer"
+  description="Navega el grafo de decisiones de arquitectura de este portafolio: contexto, alternativas, consecuencias y evidencia, con detección de enlaces rotos y decisiones huérfanas."
+>
+  <main id="main-content">
+    <header class="hero">
+      <div class="hero__top">
+        <p class="mono">Architecture Decision Explorer</p>
+        <p class="privacy-note">
+          Modo local: los ADR se cargan del propio repositorio, no se envía nada
+          a un servidor.
+        </p>
+      </div>
+      <h1>Haz visible lo que normalmente falla en silencio.</h1>
+      <p>
+        Usa el catálogo incluido — {decisions.length} decisiones reales de este mismo
+        portafolio — o navega el grafo para encontrar la decisión relevante, su contexto
+        y su evidencia. El modo local no envía tus datos a ningún servidor.
+      </p>
+      <a class="cta-primary" href="#workbench-heading">Ejecutar escenario ↓</a>
+    </header>
+
+    <h2 id="workbench-heading" class="visually-hidden">
+      Explorador de decisiones
+    </h2>
+    <Workbench
+      client:load
+      decisions={decisions}
+      requirements={requirements}
+      risks={risks}
+      initialSelectedId={initialSelectedId}
+    />
+
+    <section aria-labelledby="how-it-works-heading" style="margin-top: 3rem;">
+      <h2 id="how-it-works-heading">Cómo funciona</h2>
+      <p>
+        Cada ADR es un archivo Markdown con front-matter tipado (<code>id</code
+        >, <code>title</code>, <code>status</code>, <code>date</code>,
+        <code>context</code>, <code>alternatives</code>, <code
+          >consequences</code
+        >,
+        <code>links</code>, <code>relations</code>). Astro los procesa en build
+        time como una
+        <a href="https://docs.astro.build/en/guides/content-collections/"
+          >content collection</a
+        >
+        tipada con Zod; el HTML de cada decisión y de esta página se genera de forma
+        estática.
+      </p>
+      <p>
+        Solo el <strong>Workbench</strong> (buscar, filtrar, trazar impacto, ejecutar
+        un escenario y exportar) se hidrata como una isla de React (<code
+          >client:load</code
+        >); el resto del sitio no envía JavaScript de React. El motor de reglas
+        (<code>src/engine/runScenario.ts</code>) es una función pura y
+        determinista: valida la entrada contra <code
+          >contracts/input.schema.json</code
+        >, construye el grafo de decisiones y detecta enlaces rotos y decisiones
+        huérfanas. Se ejecuta dentro de un Web Worker para no bloquear el hilo
+        principal, con cancelación real.
+      </p>
+      <p>
+        Límites honestos: el motor procesa como máximo 400 decisiones por
+        ejecución y trunca a 1.000 hallazgos visibles. No existe backend propio;
+        el único servidor es un Cloudflare Worker que sirve los archivos
+        estáticos del build. Cualquier adaptador real a un proveedor externo
+        permanece desactivado por defecto (ver <code>adr-012</code>).
+      </p>
+    </section>
+
+    <section aria-labelledby="case-study-heading">
+      <h2 id="case-study-heading">Caso de estudio</h2>
+      <p>
+        Los ADR aislados no muestran qué requisito, riesgo o evidencia originó
+        cada decisión ni qué depende de ella. Esta demo convierte ese problema
+        en una vista trazable: cada decisión enlaza a requisitos y riesgos
+        verificables, y el propio catálogo incluye una decisión con un enlace
+        roto (<code>adr-010</code>) y una decisión huérfana (<code>adr-011</code
+        >) a propósito, para que la detección tenga algo real que encontrar en
+        vez de un ejemplo inventado en caliente.
+      </p>
+      <p>
+        No hubo usuarios humanos disponibles para las "cinco pruebas observadas"
+        del proceso de lanzamiento de este portafolio; en su lugar, una suite de
+        Playwright recorre el camino feliz de 30/90 segundos más dos casos
+        límite/adversariales, documentado en
+        <code>e2e/</code> y en <code>13-presentacion-portafolio.md</code>.
+      </p>
+      <p>
+        Repositorio: <a
+          href="https://github.com/Aredex/architecture-decision-explorer"
+          >github.com/Aredex/architecture-decision-explorer</a
+        >.
+      </p>
+    </section>
+
+    <footer class="site-footer">
+      <p>
+        Sin cuentas, sin backend propio, sin datos reales de terceros. Código,
+        contratos y pruebas públicos en el repositorio enlazado arriba.
+      </p>
+    </footer>
+  </main>
+</BaseLayout>

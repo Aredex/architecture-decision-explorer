@@ -1,0 +1,38 @@
+[
+  {
+    "id": "REQ-001",
+    "label": "Publicar el repositorio por remoto SSH, nunca HTTPS"
+  },
+  {
+    "id": "REQ-002",
+    "label": "Servir el sitio como estático sin backend propio"
+  },
+  {
+    "id": "REQ-003",
+    "label": "Aplicar CSP estricta sin unsafe-eval ni unsafe-inline en script-src"
+  },
+  {
+    "id": "REQ-004",
+    "label": "Operar dentro de la cuota de la cuenta Cloudflare"
+  },
+  {
+    "id": "REQ-005",
+    "label": "Aislar los componentes interactivos como islands, no una SPA completa"
+  },
+  {
+    "id": "REQ-006",
+    "label": "Persistir configuración local solo con consentimiento explícito"
+  },
+  {
+    "id": "REQ-007",
+    "label": "Cubrir el recorrido principal con pruebas E2E reproducibles"
+  },
+  {
+    "id": "REQ-008",
+    "label": "Detectar enlaces rotos y decisiones huérfanas al importar ADRs"
+  },
+  {
+    "id": "REQ-009",
+    "label": "Mantener cualquier adaptador real desactivado por defecto (kill switch)"
+  }
+]

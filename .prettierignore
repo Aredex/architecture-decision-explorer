@@ -1,0 +1,12 @@
+dist/
+node_modules/
+.astro/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+
+# Pre-existing portfolio spec package (00-16, README, contracts/): left as
+# authored, not reformatted by this project's Prettier config.
+/[0-9][0-9]-*.md
+/README.md
+/contracts/*.schema.json

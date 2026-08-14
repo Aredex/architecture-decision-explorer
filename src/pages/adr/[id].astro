@@ -1,0 +1,171 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { adaptAdrEntry, adaptRegistryEntry } from "../../domain/adaptAdrEntry";
+import { StatusBadge } from "../../components/StatusBadge";
+import "../../styles/workbench.css";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("adrs");
+  return entries.map((entry) => ({
+    params: { id: entry.data.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const decision = adaptAdrEntry(entry);
+const { Content } = await render(entry);
+
+const requirementEntries = await getCollection("requirements");
+const riskEntries = await getCollection("risks");
+const requirements = requirementEntries.map(adaptRegistryEntry);
+const risks = riskEntries.map(adaptRegistryEntry);
+
+function label(registry: { id: string; label: string }[], id: string) {
+  return (
+    registry.find((r) => r.id === id)?.label ??
+    `${id} (no encontrado en el registro)`
+  );
+}
+---
+
+<BaseLayout
+  title={`${decision.title} · Architecture Decision Explorer`}
+  description={decision.context.slice(0, 155)}
+>
+  <main id="main-content">
+    <p><a href="/">← Volver al explorador</a></p>
+    <article class="decision-detail">
+      <header class="decision-detail__header">
+        <p class="mono decision-detail__id">{decision.id}</p>
+        <h1>{decision.title}</h1>
+        <p class="decision-detail__meta">
+          <StatusBadge status={decision.status} />
+          <time datetime={decision.date}>{decision.date}</time>
+        </p>
+      </header>
+
+      <section>
+        <h2>Contexto</h2>
+        <p>{decision.context}</p>
+        <Content />
+      </section>
+
+      <section>
+        <h2>Alternativas consideradas</h2>
+        {
+          decision.alternatives.length === 0 ? (
+            <p class="muted">No se registraron alternativas rechazadas.</p>
+          ) : (
+            <ul>
+              {decision.alternatives.map((alt) => (
+                <li>
+                  <strong>{alt.name}</strong> — {alt.rejectedBecause}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </section>
+
+      <section>
+        <h2>Consecuencias</h2>
+        <ul>
+          {decision.consequences.map((c) => <li>{c}</li>)}
+        </ul>
+      </section>
+
+      <section>
+        <h2>Requisitos y riesgos enlazados</h2>
+        <ul>
+          {
+            decision.links.requirements.map((id) => (
+              <li class="mono">
+                {id}: {label(requirements, id)}
+              </li>
+            ))
+          }
+          {
+            decision.links.risks.map((id) => (
+              <li class="mono">
+                {id}: {label(risks, id)}
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section>
+        <h2>Evidencia</h2>
+        {
+          decision.links.evidence.length === 0 ? (
+            <p class="muted">Sin evidencia externa enlazada.</p>
+          ) : (
+            <ul>
+              {decision.links.evidence.map((e) => (
+                <li>
+                  <a href={e.url} target="_blank" rel="noopener noreferrer">
+                    {e.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </section>
+
+      <section>
+        <h2>Relaciones</h2>
+        <ul>
+          {
+            decision.relations.supersedes.map((id) => (
+              <li>
+                Reemplaza a{" "}
+                <a href={`/adr/${id}/`} class="mono">
+                  {id}
+                </a>
+              </li>
+            ))
+          }
+          {
+            decision.relations.relatesTo.map((id) => (
+              <li>
+                Relacionada con{" "}
+                <a href={`/adr/${id}/`} class="mono">
+                  {id}
+                </a>
+              </li>
+            ))
+          }
+          {
+            decision.relations.dependsOn.map((id) => (
+              <li>
+                Depende de{" "}
+                <a href={`/adr/${id}/`} class="mono">
+                  {id}
+                </a>
+              </li>
+            ))
+          }
+          {
+            decision.relations.supersedes.length === 0 &&
+              decision.relations.relatesTo.length === 0 &&
+              decision.relations.dependsOn.length === 0 && (
+                <li class="muted">
+                  Sin relaciones declaradas hacia otras decisiones.
+                </li>
+              )
+          }
+        </ul>
+      </section>
+
+      <p>
+        <a href={`/?adr=${decision.id}`}
+          >Abrir en el explorador interactivo (buscar, filtrar, trazar impacto)
+          →</a
+        >
+      </p>
+    </article>
+  </main>
+</BaseLayout>

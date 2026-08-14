@@ -1,0 +1,30 @@
+[
+  {
+    "id": "RISK-001",
+    "label": "Push HTTPS rechazado por falta del scope workflow en el token"
+  },
+  {
+    "id": "RISK-002",
+    "label": "ajv.compile() genera new Function(), incompatible con CSP estricta"
+  },
+  {
+    "id": "RISK-003",
+    "label": "La cuenta Cloudflare Pages alcanza el límite de 20 proyectos"
+  },
+  {
+    "id": "RISK-004",
+    "label": "El grafo de decisiones se vuelve decorativo y la navegación deja de funcionar"
+  },
+  {
+    "id": "RISK-005",
+    "label": "Documentos ADR inconsistentes producen decisiones huérfanas"
+  },
+  {
+    "id": "RISK-006",
+    "label": "Fuga de datos sensibles a través del payload de entrada"
+  },
+  {
+    "id": "RISK-007",
+    "label": "El bundle JS inicial excede el presupuesto de rendimiento"
+  }
+]
